@@ -1,0 +1,58 @@
+[package]
+name = "code2prompt-core"
+version = "1.0.0"
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core library for generating LLM prompts from codebases: traversal, filtering, token counting, templating and caching (the code2prompt-tui engine)."
+keywords = ["code", "prompt", "llm", "gpt", "ai"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "../../README.md"
+
+[features]
+default = ["templating", "cache"]
+templating = ["dep:handlebars"]
+cache = ["dep:rusqlite"]
+git = ["dep:gix", "dep:similar"]
+logging = ["dep:tracing"]
+token_map = ["dep:tiktoken-rs"]
+
+[dependencies]
+anyhow.workspace = true
+chardetng.workspace = true
+clap.workspace = true
+content_inspector.workspace = true
+crossbeam-channel.workspace = true
+derive_builder.workspace = true
+dirs.workspace = true
+encoding_rs.workspace = true
+flate2.workspace = true
+glob.workspace = true
+globset.workspace = true
+handlebars = { workspace = true, optional = true }
+hex.workspace = true
+ignore.workspace = true
+regex.workspace = true
+rusqlite = { workspace = true, optional = true }
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+termtree.workspace = true
+thousands.workspace = true
+toml.workspace = true
+tiktoken-rs = { workspace = true, optional = true }
+gix = { workspace = true, optional = true }
+similar = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+quickcheck = "1.0.3"
+quickcheck_macros = "1.1.0"
+tempfile = "3.23"
+
+[lib]
+name = "code2prompt_core"
+path = "src/lib.rs"

@@ -1,0 +1,67 @@
+[package]
+name = "code2prompt"
+version = "1.0.0"
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A command-line (CLI) tool to generate an LLM prompt from codebases of any size, fast — with interactive TUI file selection."
+keywords = ["code", "prompt", "llm", "gpt", "ai"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "../../README.md"
+
+[features]
+default = ["templating", "cache", "tui"]
+templating = ["code2prompt-core/templating"]
+cache = ["code2prompt-core/cache"]
+git = ["code2prompt-core/git"]
+logging = ["code2prompt-core/logging", "dep:tracing", "dep:tracing-subscriber"]
+colors = ["dep:anstyle", "dep:lscolors"]
+clipboard = ["dep:arboard"]
+interactive = ["dep:inquire"]
+unicode = ["dep:unicode-width"]
+tui = ["dep:ratatui", "dep:crossterm", "dep:bitvec", "unicode"]
+token_map = ["code2prompt-core/token_map", "dep:terminal_size", "dep:unicode-width"]
+full = ["templating", "colors", "logging", "git", "tui", "interactive", "clipboard", "token_map"]
+full-light = ["colors", "tui", "clipboard"]
+
+[dependencies]
+code2prompt-core = { path = "../code2prompt-core", version = "1.0.0" }
+anyhow.workspace = true
+anstyle = { version = "1.0.13", optional = true }
+arboard = { version = "3.6", default-features = false, optional = true }
+bitvec = { version = "1.0.1", optional = true }
+clap.workspace = true
+confy = "2.0.0"
+crossterm = { version = "0.29", optional = true }
+dirs.workspace = true
+hex.workspace = true
+inquire = { version = "0.9.1", default-features = false, features = ["crossterm"], optional = true }
+lscolors = { version = "0.21.0", default-features = false, optional = true }
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"], optional = true }
+rustc-hash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+terminal_size = { version = "0.4", optional = true }
+thousands.workspace = true
+toml.workspace = true
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+unicode-width = { version = "0.2", optional = true }
+
+[dev-dependencies]
+assert_cmd = "2.2"
+flate2.workspace = true
+predicates = "3.1"
+rusqlite = { workspace = true }
+tempfile = "3.23"
+
+[lib]
+name = "code2prompt"
+path = "src/lib.rs"
+
+[[bin]]
+name = "code2prompt-tui"
+path = "src/main.rs"

@@ -1,0 +1,66 @@
+[workspace]
+resolver = "2"
+members = ["crates/code2prompt-core", "crates/code2prompt"]
+default-members = ["crates/code2prompt-core", "crates/code2prompt"]
+
+[workspace.package]
+authors = [
+    "Tahsin Kocaman <https://github.com/t5k6>",
+    "Mufeed VH <mufeed@lyminal.space>",
+    "Olivier D'Ancona <olivier.dancona@master.hes-so.ch>",
+]
+edition = "2024"
+rust-version = "1.93"
+license = "MIT"
+repository = "https://github.com/t5k6/code2prompt"
+
+[workspace.dependencies]
+anyhow = "1.0"
+chardetng = "1.0"
+clap = { version = "4.5", default-features = false, features = ["std", "derive", "wrap_help"] }
+content_inspector = "0.2.4"
+crossbeam-channel = "0.5.15"
+derive_builder = "0.20"
+dirs = "7.0.0"
+encoding_rs = "0.8"
+flate2 = "1.1"
+glob = "0.3"
+globset = "0.4"
+handlebars = { version = "6.3", default-features = false }
+hex = "0.4.3"
+ignore = "0.4"
+regex = { version = "1.12", default-features = false, features = ["std", "unicode-perl"] }
+rusqlite = { version = "0.40.2", default-features = false, features = ["bundled", "serde_json", "cache"] }
+rustc-hash = "2.1.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.145"
+sha2 = "0.11.0"
+termtree = "1.0.0"
+thousands = "0.2.0"
+toml = "1.2"
+tiktoken-rs = "0.12"
+gix = { version = "0.88.0", default-features = false, features = ["revision", "blob-diff", "sha1"] }
+similar = "3.1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[profile.dev]
+opt-level = 0
+debug = 1
+debug-assertions = true
+overflow-checks = true
+incremental = true
+
+# Optimise dependencies in dev/test builds. The test suite spends most of its
+# time inside tokenisation and glob matching, so this cuts `cargo test` runtime
+# substantially at the cost of a slower first build.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = 0
+strip = "symbols"
+panic = 'abort'
