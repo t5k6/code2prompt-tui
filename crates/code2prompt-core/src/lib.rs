@@ -1,4 +1,5 @@
 pub mod common;
+pub mod domain;
 
 /// Application name used for config/cache directory names. Pinned as a
 /// literal (not `env!("CARGO_PKG_NAME")`) so the workspace split does not
