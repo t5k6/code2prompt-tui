@@ -1,5 +1,6 @@
 pub mod common;
 pub mod domain;
+pub mod core;
 pub mod engine;
 
 /// Application name used for config/cache directory names. Pinned as a
