@@ -1,5 +1,9 @@
 pub mod cache;
 pub mod config_file;
+pub mod renderer;
+pub mod template;
+pub mod tree_view;
 pub mod utils;
+pub mod vars_resolver;
 pub mod visibility;
 pub mod visible_arena;

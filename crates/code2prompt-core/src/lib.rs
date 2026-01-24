@@ -15,3 +15,5 @@ pub use crate::domain::{
 
 #[cfg(feature = "token_map")]
 pub use domain::token::count_tokens;
+
+pub use engine::renderer::TemplateContext;
