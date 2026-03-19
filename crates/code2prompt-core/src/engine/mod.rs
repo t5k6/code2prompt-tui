@@ -2,6 +2,7 @@ pub mod analysis;
 pub mod cache;
 pub mod config_file;
 pub mod renderer;
+pub mod selection;
 pub mod template;
 pub mod tree_view;
 pub mod utils;
