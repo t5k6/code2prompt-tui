@@ -1,3 +1,4 @@
+pub mod builtin_templates;
 pub mod analysis;
 pub mod cache;
 pub mod config_file;
