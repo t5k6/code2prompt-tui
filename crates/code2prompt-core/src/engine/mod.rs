@@ -1,8 +1,9 @@
-pub mod builtin_templates;
 pub mod analysis;
+pub mod builtin_templates;
 pub mod cache;
 pub mod config_file;
 pub mod renderer;
+pub mod session;
 pub mod selection;
 pub mod template;
 pub mod tree_view;
