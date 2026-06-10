@@ -25,6 +25,8 @@ use crate::{
     ui::{cli::Cli, output, template},
 };
 
+#[cfg(feature = "tui")]
+use crate::ui::tui::{self, state::TuiAction};
 
 /// Primary orchestration function.
 pub fn run(args: Cli) -> Result<()> {
@@ -82,6 +84,66 @@ pub fn run(args: Cli) -> Result<()> {
         tracing::warn!("Encountered {} errors during traversal", session.errors().len());
     }
 
+    // 5. Interactive Loop (if TUI enabled)
+    // Store visibility_mask from TUI for use in render step
+    #[cfg(feature = "tui")]
+    let mut tui_visibility_mask: Option<code2prompt_core::engine::visibility::VisibilityMask> = None;
+
+    #[cfg(feature = "tui")]
+    if needs_tui {
+        use code2prompt_core::common::ext_stats::{ExtSort, counts_to_vec};
+
+        loop {
+            let last_sel = cache_manager.load_json::<LastSelection>(CACHE_KEY_LAST_SELECTION)?;
+            let sorted_exts = counts_to_vec(&ext_counts, ExtSort::NameAscCaseInsensitive);
+
+            // Run TUI
+            let action = tui::select_filters_tui(
+                &args.path,
+                sorted_exts,
+                session
+                    .arena_mut()
+                    .expect("arena loaded by session.load_codebase()"),
+                last_sel,
+                &config,
+            )?;
+
+            match action {
+                TuiAction::Confirm {
+                    exts,
+                    visibility_mask,
+                    paths_for_cache,
+                } => {
+                    // Save selection
+                    let new_sel = LastSelection {
+                        extensions: exts.clone(),
+                        directories: paths_for_cache
+                            .iter()
+                            .map(|p| p.to_string_lossy().into())
+                            .collect(),
+                    };
+                    cache_manager.save_json(CACHE_KEY_LAST_SELECTION, &new_sel)?;
+
+                    // Store the pre-computed visibility mask for use in render step
+                    tui_visibility_mask = Some(visibility_mask);
+                    break;
+                }
+                TuiAction::RescanWithConfig { settings, .. } => {
+                    // Update config and rescan
+                    let mut cfg_edit = cfg_file.clone();
+                    cfg_edit.gui.settings = settings.clone();
+                    confy::store(APP_NAME, None, cfg_edit).ok();
+
+                    config = build_final_config(&args, &cfg_file, Some(&settings), true)?;
+                    session.reload(config.clone())?;
+                    ext_counts = session.ext_counts().clone();
+                    // continue loop
+                }
+                TuiAction::Cancel => return Ok(()),
+            }
+        }
+    }
+
     // 6. Render
     let git_ops = GitOptions {
         diff: args.git.diff,
@@ -91,6 +153,12 @@ pub fn run(args: Cli) -> Result<()> {
 
     // Visibility mask: the TUI's pre-computed mask when present, otherwise
     // the session's selection actions resolved over an all-visible base.
+    #[cfg(feature = "tui")]
+    let visibility_mask = match tui_visibility_mask {
+        Some(mask) => mask,
+        None => session.visibility_mask()?,
+    };
+    #[cfg(not(feature = "tui"))]
     let visibility_mask = session.visibility_mask()?;
 
     let outcome = session.render(
@@ -139,8 +207,32 @@ pub fn run(args: Cli) -> Result<()> {
 }
 
 fn needs_interactive_tui(args: &Cli) -> bool {
-    let _ = args;
-    false // TUI lands in a later slice; batch mode only for now.
+    #[cfg(feature = "tui")]
+    {
+        // If --stdout is explicitly requested, don't use TUI
+        if args.output.stdout {
+            return false;
+        }
+
+        // If --no-interactive is set, don't use TUI
+        if args.display.no_interactive {
+            return false;
+        }
+
+        // Detect if output is being piped (not a TTY)
+        // If stdout is not a TTY, auto-enable stdout mode
+        use std::io::IsTerminal;
+        if !std::io::stdout().is_terminal() {
+            return false;
+        }
+
+        // Default to TUI for interactive usage
+        true
+    }
+    #[cfg(not(feature = "tui"))]
+    {
+        false
+    }
 }
 
 fn print_templates(args: &Cli, _tpl_hash: &str) {
