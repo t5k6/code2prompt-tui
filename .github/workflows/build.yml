@@ -1,0 +1,96 @@
+name: Build and Release
+
+env:
+  PROJECT_NAME: code2prompt-tui
+
+on:
+  # Run on new releases
+  release:
+    types: [published]
+  # Allow manual runs from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Use the custom name from the matrix for clearer logs
+    name: Build ${{ matrix.job.name }}
+    runs-on: ${{ matrix.job.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+
+          - name: Linux (GNU)
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-gnu
+
+          - name: Linux (MUSL - Static)
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-musl
+
+          - name: Windows (MSVC)
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: ${{ env.PROJECT_NAME }}-windows-x86_64-msvc.exe
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@master
+      with:
+        # Keep this in sync with rust-toolchain.toml so local and CI builds
+        # (and their dependency resolution) match exactly.
+        toolchain: 1.100.1
+        targets: ${{ matrix.job.target }}
+        components: clippy, rustfmt
+
+    - name: Setup Rust cache
+      uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ runner.os }}-${{ matrix.job.target }}
+
+    - name: Install musl tools for static Linux build
+      if: contains(matrix.job.target, 'musl')
+      run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+    - name: Build release binary
+      run: cargo build --release --target ${{ matrix.job.target }} --features full
+      shell: bash
+
+    - name: Strip release binary (Linux)
+      if: runner.os == 'Linux'
+      run: strip "target/${{ matrix.job.target }}/release/${{ env.PROJECT_NAME }}"
+
+    - name: Prepare artifact
+      run: |
+        mkdir -p artifacts
+        src_path="target/${{ matrix.job.target }}/release/${{ env.PROJECT_NAME }}$(if [[ "${{ runner.os }}" == "Windows" ]]; then echo ".exe"; fi)"
+        dest_path="artifacts/${{ matrix.job.artifact_name }}"
+        echo "Copying from ${src_path} to ${dest_path}"
+        cp "${src_path}" "${dest_path}"
+      shell: bash
+
+    - name: Upload build artifact
+      # This is useful for debugging and for workflows that might consume the artifact.
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.job.artifact_name }}
+        path: artifacts/${{ matrix.job.artifact_name }}
+
+    - name: Upload Release Asset
+      # This step only runs for the 'release' event.
+      if: github.event_name == 'release'
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        # The upload URL is available from the 'release' event payload.
+        upload_url: ${{ github.event.release.upload_url }}
+        # Asset path and name are now clean and sourced directly from the matrix.
+        asset_path: artifacts/${{ matrix.job.artifact_name }}
+        asset_name: ${{ matrix.job.artifact_name }}
+        asset_content_type: application/octet-stream
