@@ -1,6 +1,6 @@
 [package]
 name = "code2prompt"
-version = "1.0.0"
+version = "2.0.0"
 authors.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -27,7 +27,7 @@ full = ["templating", "colors", "logging", "git", "tui", "interactive", "clipboa
 full-light = ["colors", "tui", "clipboard"]
 
 [dependencies]
-code2prompt-core = { path = "../code2prompt-core", version = "1.0.0" }
+code2prompt-core = { path = "../code2prompt-core", version = "2.0.0" }
 anyhow.workspace = true
 anstyle = { version = "1.0.13", optional = true }
 arboard = { version = "3.6", default-features = false, optional = true }
