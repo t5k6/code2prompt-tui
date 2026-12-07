@@ -18,22 +18,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # NOTE: the `env` context is not available inside matrix
+        # definitions, so artifact_name values inline the project name
+        # literally (keep in sync with the workflow-level env below).
         job:
 
           - name: Linux (GNU)
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-gnu
+            artifact_name: code2prompt-tui-linux-x86_64-gnu
 
           - name: Linux (MUSL - Static)
             os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-musl
+            artifact_name: code2prompt-tui-linux-x86_64-musl
 
           - name: Windows (MSVC)
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact_name: ${{ env.PROJECT_NAME }}-windows-x86_64-msvc.exe
+            artifact_name: code2prompt-tui-windows-x86_64-msvc.exe
 
     steps:
     - name: Checkout code
