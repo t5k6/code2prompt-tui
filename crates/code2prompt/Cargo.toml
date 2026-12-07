@@ -23,11 +23,11 @@ interactive = ["dep:inquire"]
 unicode = ["dep:unicode-width"]
 tui = ["dep:ratatui", "dep:crossterm", "dep:bitvec", "unicode"]
 token_map = ["code2prompt-core/token_map", "dep:terminal_size", "dep:unicode-width"]
-full = ["templating", "colors", "logging", "git", "tui", "interactive", "clipboard", "token_map"]
+full = ["templating", "cache", "colors", "logging", "git", "tui", "interactive", "clipboard", "token_map"]
 full-light = ["colors", "tui", "clipboard"]
 
 [dependencies]
-code2prompt-core = { path = "../code2prompt-core", version = "2.0.0" }
+code2prompt-core = { path = "../code2prompt-core", version = "2.0.0", default-features = false }
 anyhow.workspace = true
 anstyle = { version = "1.0.13", optional = true }
 arboard = { version = "3.6", default-features = false, optional = true }

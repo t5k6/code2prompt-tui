@@ -1,5 +1,7 @@
 use rustc_hash::FxHashSet;
 
+use code2prompt_core::common::ext_stats::extension_key;
+
 use crate::ui::tui::state::DomainState;
 
 /// This is the heart of the TUI's state synchronization. It recalculates all
@@ -22,9 +24,8 @@ pub fn run_recalculation(domain: &mut DomainState) {
 
         // Iterate over all files in the arena (skipping root)
         for (idx, node) in arena.iter_files() {
-            if let Some(ext) = node.data.as_file().and_then(|f| f.extension.as_deref())
-                && let Some(&slot) = domain.ext_slot_map.get(ext)
-            {
+            let ext = extension_key(node.data.as_file().and_then(|f| f.extension.as_deref()));
+            if let Some(&slot) = domain.ext_slot_map.get(ext) {
                 let tokens = node.token_count();
 
                 // Update total tokens for this extension
@@ -93,11 +94,9 @@ pub fn run_recalculation(domain: &mut DomainState) {
                     } else {
                         // For file children, compute visibility now.
                         let is_selected_by_tree = effective_selections[child_idx];
-                        let ext = child
-                            .data
-                            .as_file()
-                            .and_then(|f| f.extension.as_deref())
-                            .unwrap_or("");
+                        let ext = extension_key(
+                            child.data.as_file().and_then(|f| f.extension.as_deref()),
+                        );
 
                         let is_selected_by_ext =
                             active_exts.is_empty() || active_exts.contains(ext);
@@ -148,7 +147,7 @@ pub fn run_recalculation(domain: &mut DomainState) {
             } // Allow all if no filters
             node.data
                 .as_file()
-                .and_then(|f| f.extension.as_deref())
+                .map(|f| extension_key(f.extension.as_deref()))
                 .is_some_and(|ext| active_exts.contains(ext))
         })
         .count();

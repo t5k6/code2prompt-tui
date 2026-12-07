@@ -16,14 +16,35 @@ Its standout feature is a sophisticated interactive TUI that allows you to visua
 - **💻 Interactive TUI Selector:** A `ratatui`-based interface to visually navigate your project tree, see token counts, and interactively select the files and directories to include.
 - **🧠 Intelligent Filtering:** Filter files by glob patterns, file extensions, and `.gitignore` rules. Handle conflicts with an include-priority system.
 - **🔧 Powerful Templating:** Uses a `Handlebars` templating engine to give you full control over the final prompt structure. Inject file contents, a directory tree, git diffs, and more.
-- **📊 Token Awareness:** Counts tokens using official `tiktoken` tokenizers (`cl100k`, `o200k_base`, etc.) and can display a visual token map to identify the most "expensive" files.
+- **📊 Token Awareness:** Counts tokens using Hugging Face tokenizers for OpenAI encodings (`o200k_base`, `cl100k`, `p50k_base`, `p50k_edit`, `r50k_base`) and can display a visual token map to identify the most "expensive" files. No tokenizer data is embedded: the tokenizer you select is downloaded and cached on first use.
 - **⚡ Efficient Caching:** Caches file scan results and TUI selections to make subsequent runs instantaneous.
+- **🛠️ Modular Features:** Git branch diff and SQLite scan cache are optional, with prebuilt releases for each combination (full, no-git, no-sqlite, lite).
 - **-️ Git Integration:** Directly include `git diff` or `git log` output for specific branches in your prompt.
 - **📦 Cross-Platform:** A single, self-contained binary that works on Linux, macOS, and Windows.
 
 ## Installation
 
 Download the latest pre-compiled binary for your operating system from the [GitHub Releases](https://github.com/t5k6/code2prompt-tui/releases) page.
+
+Each platform is published in four feature variants:
+
+| Suffix | Git branch diff | SQLite scan cache |
+| --- | --- | --- |
+| `-full` | yes | yes |
+| `-no-git` | no | yes |
+| `-no-sqlite` | yes | no |
+| `-lite` | no | no |
+
+(`-no-sqlite` keeps Git support but drops the SQLite cache; `-lite` drops both.)
+
+### Tokenizers
+
+Token counting uses Hugging Face `tokenizers` files for OpenAI encodings. Nothing is embedded in the binary: the first time you use an encoding (e.g. `--tokenizer o200k_base`), its `tokenizer.json` is downloaded from Hugging Face Hub and cached under the app cache directory (`%LOCALAPPDATA%\code2prompt-tui\tokenizers` on Windows, `~/.cache/code2prompt-tui/tokenizers` on Linux). Subsequent runs load it from disk.
+
+- Override the cache root with `C2P_CACHE_DIR`.
+- Point downloads at a mirror with `HF_ENDPOINT`.
+- If the download is unavailable (offline and not yet cached), the CLI warns once and falls back to an approximate character-based count instead of failing.
+- `p50k_edit` shares the `p50k_base` tokenizer file (they differ only in special tokens).
 
 ### From Source
 
@@ -36,6 +57,17 @@ cargo build --release --features full
 
 # The binary will be at target/release/code2prompt-tui
 ./target/release/code2prompt-tui --version
+```
+
+To leave out Git branch-diff support and/or the SQLite scan cache, build with
+`--no-default-features` and list the features you want, e.g.:
+
+```bash
+# No SQLite cache
+cargo build --release --no-default-features --features templating,tui,colors,logging,git,interactive,clipboard,token_map
+
+# Lite: no Git branch diff, no SQLite cache
+cargo build --release --no-default-features --features templating,tui,colors,logging,interactive,clipboard,token_map
 ```
 
 ## Usage

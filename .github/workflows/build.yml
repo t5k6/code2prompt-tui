@@ -4,36 +4,62 @@ env:
   PROJECT_NAME: code2prompt-tui
 
 on:
-  # Run on new releases
-  release:
-    types: [published]
-  # Allow manual runs from the Actions tab
+  # Build and create a release automatically when a version tag is pushed.
+  push:
+    tags:
+      - "v*"
+  # Allow manual runs from the Actions tab (builds artifacts; releases only on tags)
   workflow_dispatch:
 
 jobs:
   build:
     # Use the custom name from the matrix for clearer logs
-    name: Build ${{ matrix.job.name }}
+    name: Build ${{ matrix.job.name }} (${{ matrix.variant.name }})
     runs-on: ${{ matrix.job.os }}
     strategy:
       fail-fast: false
       matrix:
+        # NOTE: the `env` context is not available inside matrix
+        # definitions, so artifact names inline the project name
+        # literally (keep in sync with the workflow-level env below).
         job:
 
           - name: Linux (GNU)
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-gnu
+            artifact_base: code2prompt-tui-linux-x86_64-gnu
+            artifact_ext: ""
 
           - name: Linux (MUSL - Static)
             os: ubuntu-latest
             target: x86_64-unknown-linux-musl
-            artifact_name: ${{ env.PROJECT_NAME }}-linux-x86_64-musl
+            artifact_base: code2prompt-tui-linux-x86_64-musl
+            artifact_ext: ""
 
           - name: Windows (MSVC)
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            artifact_name: ${{ env.PROJECT_NAME }}-windows-x86_64-msvc.exe
+            artifact_base: code2prompt-tui-windows-x86_64-msvc
+            artifact_ext: ".exe"
+
+        # Feature variants: full (Git + SQLite/cache), without Git,
+        # without SQLite/cache, and without either.
+        variant:
+          - name: Full (Git + SQLite)
+            suffix: full
+            features: full
+
+          - name: No Git
+            suffix: no-git
+            features: templating,cache,tui,colors,logging,interactive,clipboard,token_map
+
+          - name: No SQLite
+            suffix: no-sqlite
+            features: templating,tui,colors,logging,git,interactive,clipboard,token_map
+
+          - name: Lite (No Git, No SQLite)
+            suffix: lite
+            features: templating,tui,colors,logging,interactive,clipboard,token_map
 
     steps:
     - name: Checkout code
@@ -51,14 +77,13 @@ jobs:
     - name: Setup Rust cache
       uses: Swatinem/rust-cache@v2
       with:
-        key: ${{ runner.os }}-${{ matrix.job.target }}
+        key: ${{ runner.os }}-${{ matrix.job.target }}-${{ matrix.variant.suffix }}
 
     - name: Install musl tools for static Linux build
       if: contains(matrix.job.target, 'musl')
       run: sudo apt-get update && sudo apt-get install -y musl-tools
-
     - name: Build release binary
-      run: cargo build --release --target ${{ matrix.job.target }} --features full
+      run: cargo build --release --target ${{ matrix.job.target }} --no-default-features --features "${{ matrix.variant.features }}"
       shell: bash
 
     - name: Strip release binary (Linux)
@@ -68,8 +93,9 @@ jobs:
     - name: Prepare artifact
       run: |
         mkdir -p artifacts
-        src_path="target/${{ matrix.job.target }}/release/${{ env.PROJECT_NAME }}$(if [[ "${{ runner.os }}" == "Windows" ]]; then echo ".exe"; fi)"
-        dest_path="artifacts/${{ matrix.job.artifact_name }}"
+        artifact_name="${{ matrix.job.artifact_base }}-${{ matrix.variant.suffix }}${{ matrix.job.artifact_ext }}"
+        src_path="target/${{ matrix.job.target }}/release/${PROJECT_NAME}${{ matrix.job.artifact_ext }}"
+        dest_path="artifacts/${artifact_name}"
         echo "Copying from ${src_path} to ${dest_path}"
         cp "${src_path}" "${dest_path}"
       shell: bash
@@ -78,19 +104,34 @@ jobs:
       # This is useful for debugging and for workflows that might consume the artifact.
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.job.artifact_name }}
-        path: artifacts/${{ matrix.job.artifact_name }}
+        name: ${{ matrix.job.artifact_base }}-${{ matrix.variant.suffix }}${{ matrix.job.artifact_ext }}
+        path: artifacts/${{ matrix.job.artifact_base }}-${{ matrix.variant.suffix }}${{ matrix.job.artifact_ext }}
 
-    - name: Upload Release Asset
-      # This step only runs for the 'release' event.
-      if: github.event_name == 'release'
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - name: Download build artifacts
+      uses: actions/download-artifact@v4
       with:
-        # The upload URL is available from the 'release' event payload.
-        upload_url: ${{ github.event.release.upload_url }}
-        # Asset path and name are now clean and sourced directly from the matrix.
-        asset_path: artifacts/${{ matrix.job.artifact_name }}
-        asset_name: ${{ matrix.job.artifact_name }}
-        asset_content_type: application/octet-stream
+        path: dist
+        merge-multiple: true
+
+    - name: Create or update GitHub Release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ github.ref_name }}
+      run: |
+        set -euo pipefail
+        ls -la dist
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          gh release upload "$TAG" dist/* --clobber
+        else
+          gh release create "$TAG" dist/* --title "$TAG" --generate-notes
+        fi

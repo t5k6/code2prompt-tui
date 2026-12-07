@@ -17,7 +17,7 @@ templating = ["dep:handlebars"]
 cache = ["dep:rusqlite"]
 git = ["dep:gix", "dep:similar"]
 logging = ["dep:tracing"]
-token_map = ["dep:tiktoken-rs"]
+token_map = ["dep:tokenizers", "dep:ureq"]
 
 [dependencies]
 anyhow.workspace = true
@@ -43,7 +43,8 @@ sha2.workspace = true
 termtree.workspace = true
 thousands.workspace = true
 toml.workspace = true
-tiktoken-rs = { workspace = true, optional = true }
+tokenizers = { workspace = true, optional = true }
+ureq = { workspace = true, optional = true }
 gix = { workspace = true, optional = true }
 similar = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }

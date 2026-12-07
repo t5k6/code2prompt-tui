@@ -124,3 +124,40 @@ fn test_arena_path_to_string() {
     let path = arena.path_to_string(main_idx);
     assert_eq!(path, "src/main.rs");
 }
+
+#[test]
+fn test_visibility_mask_extensionless_file_filterable_as_none() {
+    use code2prompt_core::common::ext_stats::NO_EXTENSION_KEY;
+
+    let mut arena = Arena::new(PathBuf::from("./"));
+    for (path_str, extension) in [("s3", None), ("main.rs", Some("rs".to_string()))] {
+        arena.add_file(
+            Path::new(path_str),
+            FileData {
+                extension,
+                size: 10,
+                mtime: None,
+                token_count: Some(1),
+                code: Some(Arc::from("x")),
+            },
+        );
+    }
+    arena.aggregate_stats();
+
+    let selected = vec![true; arena.len()];
+    let s3_idx = arena
+        .iter_files()
+        .find(|(_, node)| node.name.as_ref() == "s3")
+        .map(|(idx, _)| idx)
+        .unwrap();
+
+    // Selecting only a real extension hides extensionless files.
+    let rs_only: HashSet<&str> = ["rs"].into_iter().collect();
+    let mask = VisibilityMask::compute(&arena, &selected, &rs_only);
+    assert!(!mask.is_visible(s3_idx));
+
+    // Selecting the "(none)" pseudo-extension makes them visible.
+    let with_none: HashSet<&str> = ["rs", NO_EXTENSION_KEY].into_iter().collect();
+    let mask = VisibilityMask::compute(&arena, &selected, &with_none);
+    assert!(mask.is_visible(s3_idx));
+}

@@ -38,7 +38,8 @@ sha2 = "0.11.0"
 termtree = "1.0.0"
 thousands = "0.2.0"
 toml = "1.2"
-tiktoken-rs = "0.12"
+tokenizers = { version = "1.0", default-features = false, features = ["bpe", "convert", "regex", "serialize"] }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
 gix = { version = "0.88.0", default-features = false, features = ["revision", "blob-diff", "sha1"] }
 similar = "3.1.0"
 tracing = "0.1"

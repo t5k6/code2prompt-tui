@@ -34,10 +34,14 @@ fn rebuild_allowed_bits(pane: &mut TreePane, arena: &Arena, active_exts: &FxHash
                 continue; // Only process files
             }
 
-            // Check if file extension matches active extensions
-            if let Some(ext) = node.data.as_file().and_then(|f| f.extension.as_deref())
-                && active_exts.contains(ext)
-            {
+            // Check if file extension matches active extensions. Files without
+            // an extension use the "(none)" key and are filterable like any
+            // other file type.
+            let ext = code2prompt_core::common::ext_stats::extension_key(
+                node.data.as_file().and_then(|f| f.extension.as_deref()),
+            );
+            if active_exts.contains(ext) {
+
                 // This file is a match. Mark itself and all its ancestors as allowed.
                 let mut cur = Some(idx);
                 while let Some(current_idx) = cur {

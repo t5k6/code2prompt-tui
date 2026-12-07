@@ -84,11 +84,11 @@ impl VisibilityMask {
             }
 
             let is_tree_selected = effective_tree_selection.get(idx).copied().unwrap_or(false);
-            let ext = node
-                .data
-                .as_file()
-                .and_then(|f| f.extension.as_deref())
-                .unwrap_or("");
+            let ext = crate::common::ext_stats::extension_key(
+                node.data
+                    .as_file()
+                    .and_then(|f| f.extension.as_deref()),
+            );
             let is_ext_selected = active_exts.is_empty() || active_exts.contains(ext);
 
             *slot = is_tree_selected && is_ext_selected;
